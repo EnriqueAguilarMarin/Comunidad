@@ -1,0 +1,19 @@
+{
+  "name": "mha/plugin-forum",
+  "description": "MHA Forum WordPress plugin",
+  "type": "project",
+  "require-dev": {
+    "phpunit/phpunit": "^9.6"
+  },
+  "scripts": {
+    "lint": [
+      "@php tools/lint.php"
+    ],
+    "test": [
+      "bash tools/run-tests.sh"
+    ]
+  },
+  "config": {
+    "sort-packages": true
+  }
+}
