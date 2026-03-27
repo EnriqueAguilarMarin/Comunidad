@@ -27,6 +27,7 @@ class Shortcodes {
 		add_shortcode( 'mha_forum_vote_buttons', array( $this, 'vote_buttons' ) );
 		add_shortcode( 'mha_forum_search', array( $this, 'search' ) );
 		add_shortcode( 'mha_forum_filters', array( $this, 'filters' ) );
+		add_shortcode( 'mha_forum_course_community', array( $this, 'course_community' ) );
 	}
 
 	/**
@@ -113,7 +114,21 @@ class Shortcodes {
 	 * @return string
 	 */
 	public function create( $atts ) {
-		return Frontend::render_create_form( $atts );
+		$atts = shortcode_atts(
+			array(
+				'community_id'   => 0,
+				'lock_community' => false,
+			),
+			$atts,
+			'mha_forum_create'
+		);
+
+		return Frontend::render_create_form(
+			array(
+				'community_id'   => absint( $atts['community_id'] ),
+				'lock_community' => filter_var( $atts['lock_community'], FILTER_VALIDATE_BOOLEAN ),
+			)
+		);
 	}
 
 	/**
@@ -138,6 +153,13 @@ class Shortcodes {
 			return '';
 		}
 
+		if ( ! Permission_Service::can_view_community( get_current_user_id(), (int) $term->term_id ) ) {
+			$login_url = Settings::get_setting( 'login_url', wp_login_url( get_permalink() ) );
+			return is_user_logged_in()
+				? '<div class="mha-forum__notice mha-forum__notice--soft">' . esc_html__( 'No tienes acceso a esta comunidad.', 'mha-forum' ) . '</div>'
+				: '<div class="mha-forum__notice mha-forum__notice--soft">' . sprintf( wp_kses_post( __( 'Inicia sesión para verificar tu acceso. <a href="%s">Entrar</a>', 'mha-forum' ) ), esc_url( $login_url ) ) . '</div>';
+		}
+
 		return Templates::render(
 			'community-view.php',
 			array(
@@ -155,6 +177,97 @@ class Shortcodes {
 						),
 					)
 				),
+			)
+		);
+	}
+
+	/**
+	 * Render the community mapped to the current LearnDash course context.
+	 *
+	 * @param array<string, mixed> $atts Shortcode attributes.
+	 * @return string
+	 */
+	public function course_community( $atts ) {
+		if ( ! LearnDash_Integration::is_active() ) {
+			return '';
+		}
+
+		$atts = shortcode_atts(
+			array(
+				'course_id' => 0,
+				'order'     => isset( $_GET['mha_order'] ) ? sanitize_key( wp_unslash( $_GET['mha_order'] ) ) : 'recent',
+				'limit'     => Settings::get_setting( 'posts_per_page', 10 ),
+				'page'      => isset( $_GET['mha_page'] ) ? absint( wp_unslash( $_GET['mha_page'] ) ) : 1,
+			),
+			$atts,
+			'mha_forum_course_community'
+		);
+
+		$course_id = absint( $atts['course_id'] );
+		if ( $course_id <= 0 ) {
+			$context   = LearnDash_Context_Service::resolve_current_context();
+			$course_id = absint( $context['course_id'] ?? 0 );
+		}
+
+		if ( $course_id <= 0 ) {
+			return '';
+		}
+
+		$community = LearnDash_Context_Service::get_community_for_course( $course_id );
+		if ( ! $community instanceof \WP_Term ) {
+			return '<div class="mha-forum__notice mha-forum__notice--soft">' . esc_html__( 'Este curso todavía no tiene una comunidad vinculada.', 'mha-forum' ) . '</div>';
+		}
+
+		$course = get_post( $course_id );
+
+		if ( ! Permission_Service::can_view_community( get_current_user_id(), (int) $community->term_id ) ) {
+			$login_url = Settings::get_setting( 'login_url', wp_login_url( get_permalink() ) );
+			return is_user_logged_in()
+				? '<div class="mha-forum__notice mha-forum__notice--soft">' . esc_html__( 'No tienes acceso a la comunidad de este curso.', 'mha-forum' ) . '</div>'
+				: '<div class="mha-forum__notice mha-forum__notice--soft">' . sprintf( wp_kses_post( __( 'Inicia sesión para verificar tu acceso al curso. <a href="%s">Entrar</a>', 'mha-forum' ) ), esc_url( $login_url ) ) . '</div>';
+		}
+
+		$create = Frontend::render_create_form(
+			array(
+				'community_id'   => (int) $community->term_id,
+				'lock_community' => true,
+				'embedded'       => true,
+				'eyebrow'        => __( 'Nueva discusión del curso', 'mha-forum' ),
+				'title'          => $course instanceof \WP_Post
+					? sprintf( __( 'Abre una discusión sobre %s', 'mha-forum' ), $course->post_title )
+					: sprintf( __( 'Crear discusión en %s', 'mha-forum' ), $community->name ),
+				'description'    => $course instanceof \WP_Post
+					? sprintf( __( 'Tu publicación se agregará a %1$s y debe estar relacionada con este curso. Úsala para preguntas, bloqueos, ideas o conversaciones útiles para otros alumnos.', 'mha-forum' ), $community->name )
+					: sprintf( __( 'Tu publicación se agregará a %s. Comparte contexto suficiente para que la comunidad pueda ayudarte.', 'mha-forum' ), $community->name ),
+			)
+		);
+
+		$feed = Frontend::render_feed(
+			array(
+				'posts_per_page' => absint( $atts['limit'] ),
+				'mha_order'      => sanitize_key( $atts['order'] ),
+				'mha_page'       => absint( $atts['page'] ),
+				'empty_text'     => $course instanceof \WP_Post
+					? sprintf( __( 'Todavía no hay discusiones para %s. Publica la primera pregunta, reflexión o bloqueo del curso.', 'mha-forum' ), $course->post_title )
+					: __( 'Todavía no hay discusiones en esta comunidad del curso.', 'mha-forum' ),
+				'tax_query'      => array(
+					array(
+						'taxonomy' => 'mha_community',
+						'field'    => 'term_id',
+						'terms'    => (int) $community->term_id,
+					),
+				),
+			)
+		);
+
+		return Templates::render(
+			'course-community.php',
+			array(
+				'community' => $community,
+				'course'    => $course instanceof \WP_Post ? $course : null,
+				'create'    => $create,
+				'feed'      => $feed,
+				'order'     => sanitize_key( $atts['order'] ),
 			)
 		);
 	}

@@ -56,6 +56,12 @@
 	box-sizing: border-box;
 }
 
+.mha-forum__create--embedded {
+	width: 100%;
+	margin: 0;
+	padding: 0;
+}
+
 .mha-forum__hero,
 .mha-forum__toolbar,
 .mha-forum__filters,
@@ -1772,6 +1778,43 @@
 	);
 }
 
+.mha-forum-course-community {
+	position: relative;
+	width: 100%;
+	margin: clamp(16px, 2.5vw, 28px) 0;
+	padding: 0;
+	background: transparent;
+}
+
+.mha-forum-course-community__inner {
+	width: 100%;
+	max-width: 100%;
+	margin: 0;
+	padding: 0;
+}
+
+.mha-forum-course-community__shell {
+	width: 100%;
+	max-width: none;
+	margin: 0;
+	padding: 0;
+	gap: 18px;
+	background: transparent !important;
+	box-shadow: none;
+}
+
+.mha-forum-course-community__body {
+	display: grid;
+	gap: 18px;
+}
+
+.mha-forum-course-community__composer,
+.mha-forum-course-community__feed {
+	width: 100%;
+	max-width: 100%;
+	min-width: 0;
+}
+
 body.mha-forum-page,
 html body.mha-forum-page,
 body.mha-forum-page.elementor-page,
@@ -2274,6 +2317,9 @@ body.mha-forum-page .is-layout-constrained {
 .mha-forum-view--community .mha-forum__filters,
 .mha-forum-view--community .mha-forum__card--discussion,
 .mha-forum-view--community .mha-forum__rail-card,
+.mha-forum-view--community .mha-forum__empty,
+.mha-forum-view--community .mha-forum__create--embedded .mha-forum__composer-intro,
+.mha-forum-view--community .mha-forum__create--embedded .mha-forum__form,
 .mha-forum-view--discussion .mha-forum__discussion-header,
 .mha-forum-view--discussion .mha-forum__single-content,
 .mha-forum-view--discussion .mha-forum__comment-shell,
@@ -2334,6 +2380,7 @@ body.mha-forum-page .is-layout-constrained {
 }
 
 .mha-forum-view--community .mha-forum__community-copy h2,
+.mha-forum-view--course .mha-forum__create--embedded h2,
 .mha-forum-view--discussion .mha-forum__discussion-title,
 .mha-forum-view--community .mha-forum__card-title a,
 .mha-forum-view--community .mha-forum__feed-heading h2,
@@ -2358,8 +2405,12 @@ body.mha-forum-page .is-layout-constrained {
 
 .mha-forum-view--community .mha-forum__community-description,
 .mha-forum-view--community .mha-forum__feed-summary,
+.mha-forum-view--course .mha-forum__feed-heading p,
 .mha-forum-view--community .mha-forum__card-excerpt,
 .mha-forum-view--community .mha-forum__rail-card p,
+.mha-forum-view--community .mha-forum__create--embedded .mha-forum__composer-intro p:last-child,
+.mha-forum-view--community .mha-forum__create--embedded .mha-forum__composer-note p,
+.mha-forum-view--course .mha-forum__composer-hint,
 .mha-forum-view--discussion .mha-forum__single-content,
 .mha-forum-view--discussion .mha-forum__comment-content,
 .mha-forum-view--discussion .mha-forum__rail-card p,
@@ -2377,6 +2428,9 @@ body.mha-forum-page .is-layout-constrained {
 .mha-forum-view--discussion .mha-forum__comments-count,
 .mha-forum-view--discussion .mha-forum__comment-reply-count,
 .mha-forum-view--community .mha-forum__field-group small,
+.mha-forum-view--community .mha-forum__eyebrow,
+.mha-forum-view--course .mha-forum__community-handle,
+.mha-forum-view--course .mha-forum__community-count,
 .mha-forum-view--discussion .mha-forum__field-group small {
 	color: var(--mha-final-text-muted) !important;
 }
@@ -2385,10 +2439,142 @@ body.mha-forum-page .is-layout-constrained {
 .mha-forum-view--discussion .mha-forum__comments-head,
 .mha-forum-view--community .mha-forum__search,
 .mha-forum-view--community .mha-forum__filters,
+.mha-forum-view--community .mha-forum__create--embedded .mha-forum__composer-intro,
 .mha-forum-view--discussion .mha-forum__comment-composer,
 .mha-forum-view--discussion .mha-forum__moderation-bar {
 	padding: 14px 16px !important;
 	background: var(--mha-final-surface-soft) !important;
+}
+
+.mha-forum-view--community .mha-forum__create--embedded {
+	gap: 14px !important;
+}
+
+.mha-forum-course-community .mha-forum__create--embedded h2,
+.mha-forum-course-community .mha-forum__create--embedded label,
+.mha-forum-course-community .mha-forum__create--embedded .mha-forum__composer-note strong,
+.mha-forum-course-community .mha-forum__empty h3 {
+	color: var(--mha-final-text) !important;
+}
+
+.mha-forum-view--community .mha-forum__create--embedded .mha-forum__form {
+	background: var(--mha-final-surface) !important;
+	padding: 18px !important;
+}
+
+.mha-forum-view--course .mha-forum__community-header--course,
+.mha-forum-view--course .mha-forum__create--embedded .mha-forum__composer-intro,
+.mha-forum-view--course .mha-forum__create--embedded .mha-forum__form,
+.mha-forum-view--course .mha-forum__feed-shell,
+.mha-forum-view--course .mha-forum__empty {
+	color: var(--mha-final-text) !important;
+	font-family: var(--mha-final-font) !important;
+	opacity: 1 !important;
+}
+
+.mha-forum-view--course .mha-forum__community-header--course *,
+.mha-forum-view--course .mha-forum__create--embedded .mha-forum__composer-intro *,
+.mha-forum-view--course .mha-forum__create--embedded .mha-forum__form *,
+.mha-forum-view--course .mha-forum__feed-header *,
+.mha-forum-view--course .mha-forum__empty * {
+	opacity: 1 !important;
+}
+
+.mha-forum-view--course .mha-forum__community-header--course h1,
+.mha-forum-view--course .mha-forum__community-header--course h2,
+.mha-forum-view--course .mha-forum__community-header--course h3,
+.mha-forum-view--course .mha-forum__create--embedded h1,
+.mha-forum-view--course .mha-forum__create--embedded h2,
+.mha-forum-view--course .mha-forum__create--embedded h3,
+.mha-forum-view--course .mha-forum__feed-heading h2,
+.mha-forum-view--course .mha-forum__empty h3 {
+	color: var(--mha-final-text) !important;
+	font-family: var(--mha-final-font) !important;
+	opacity: 1 !important;
+	text-shadow: none !important;
+}
+
+.mha-forum-view--course .mha-forum__community-header--course p,
+.mha-forum-view--course .mha-forum__community-header--course span,
+.mha-forum-view--course .mha-forum__community-header--course strong,
+.mha-forum-view--course .mha-forum__create--embedded p,
+.mha-forum-view--course .mha-forum__create--embedded span,
+.mha-forum-view--course .mha-forum__create--embedded strong,
+.mha-forum-view--course .mha-forum__feed-heading p,
+.mha-forum-view--course .mha-forum__empty p {
+	color: var(--mha-final-text-soft) !important;
+	opacity: 1 !important;
+	text-shadow: none !important;
+}
+
+.mha-forum-view--course .mha-forum__community-header--course .mha-forum__community-description,
+.mha-forum-view--course .mha-forum__create--embedded .mha-forum__composer-intro p:last-child,
+.mha-forum-view--course .mha-forum__create--embedded .mha-forum__composer-note p,
+.mha-forum-view--course .mha-forum__composer-hint,
+.mha-forum-view--course .mha-forum__empty p {
+	color: var(--mha-final-text-soft) !important;
+	opacity: 1 !important;
+}
+
+.mha-forum-view--course .mha-forum__create--embedded .mha-forum__composer-hint,
+.mha-forum-view--course .mha-forum__create--embedded .mha-forum__field-group small,
+.mha-forum-view--course .mha-forum__community-handle,
+.mha-forum-view--course .mha-forum__community-count,
+.mha-forum-view--course .mha-forum__eyebrow {
+	color: var(--mha-final-text-muted) !important;
+	opacity: 1 !important;
+}
+
+.mha-forum-view--course .mha-forum__create--embedded .mha-forum__form label,
+.mha-forum-view--course .mha-forum__create--embedded .mha-forum__composer-note strong,
+.mha-forum-view--course .mha-forum__empty h3,
+.mha-forum-view--course .mha-forum__feed-heading h2 {
+	color: var(--mha-final-text) !important;
+	opacity: 1 !important;
+}
+
+.mha-forum-view--course .mha-forum__create--embedded .mha-forum__form label,
+.mha-forum-view--course .mha-forum__create--embedded .mha-forum__field-group small,
+.mha-forum-view--course .mha-forum__composer-hint,
+.mha-forum-view--course .mha-forum__community-handle,
+.mha-forum-view--course .mha-forum__community-count,
+.mha-forum-view--course .mha-forum__eyebrow {
+	display: block !important;
+	visibility: visible !important;
+}
+
+.mha-forum-view--community .mha-forum__create--embedded .mha-forum__form input[type="text"],
+.mha-forum-view--community .mha-forum__create--embedded .mha-forum__form input[type="url"],
+.mha-forum-view--community .mha-forum__create--embedded .mha-forum__form input[type="search"],
+.mha-forum-view--community .mha-forum__create--embedded .mha-forum__form select,
+.mha-forum-view--community .mha-forum__create--embedded .mha-forum__form textarea {
+	background: rgba(7, 12, 21, 0.62) !important;
+	border: 1px solid rgba(255, 255, 255, 0.08) !important;
+	border-radius: 12px !important;
+	color: var(--mha-final-text) !important;
+	font-family: var(--mha-final-font) !important;
+	box-shadow: none !important;
+}
+
+.mha-forum-view--community .mha-forum__create--embedded .mha-forum__form input::placeholder,
+.mha-forum-view--community .mha-forum__create--embedded .mha-forum__form textarea::placeholder {
+	color: rgba(238, 244, 255, 0.4) !important;
+}
+
+.mha-forum-view--community .mha-forum__create--embedded .mha-forum__form input:focus-visible,
+.mha-forum-view--community .mha-forum__create--embedded .mha-forum__form textarea:focus-visible,
+.mha-forum-view--community .mha-forum__create--embedded .mha-forum__form select:focus-visible {
+	border-color: rgba(54, 215, 255, 0.34) !important;
+	box-shadow: 0 0 0 3px rgba(54, 215, 255, 0.12) !important;
+}
+
+.mha-forum-view--community .mha-forum__create--embedded .mha-forum__composer-note {
+	background: rgba(255, 255, 255, 0.03) !important;
+	border-color: var(--mha-final-border) !important;
+}
+
+.mha-forum-course-community .mha-forum__empty p {
+	color: var(--mha-final-text-soft) !important;
 }
 
 .mha-forum-view--community .mha-forum__card--discussion {

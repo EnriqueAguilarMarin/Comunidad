@@ -148,7 +148,7 @@ class Post_Types {
 		}
 
 		if ( 'read_post' === $cap ) {
-			if ( in_array( $post->post_status, array( 'publish', 'future' ), true ) ) {
+			if ( in_array( $post->post_status, array( 'publish', 'future' ), true ) && Permission_Service::can_view_discussion( $user_id, $post ) ) {
 				return array( 'read' );
 			}
 
@@ -304,6 +304,7 @@ class Post_Types {
 	 * @return void
 	 */
 	public function community_fields() {
+		$courses = LearnDash_Context_Service::get_available_courses();
 		?>
 		<div class="form-field">
 			<label for="mha_community_icon"><?php esc_html_e( 'Icono / imagen URL', 'mha-forum' ); ?></label>
@@ -317,6 +318,25 @@ class Post_Types {
 			<label for="mha_community_rules"><?php esc_html_e( 'Reglas básicas', 'mha-forum' ); ?></label>
 			<textarea name="mha_community_meta[rules]" id="mha_community_rules" rows="5"></textarea>
 		</div>
+		<?php if ( LearnDash_Integration::is_active() ) : ?>
+			<div class="form-field">
+				<label for="mha_community_ld_course"><?php esc_html_e( 'Curso LearnDash', 'mha-forum' ); ?></label>
+				<select name="mha_community_meta[ld_course_id]" id="mha_community_ld_course">
+					<option value=""><?php esc_html_e( 'Sin vincular', 'mha-forum' ); ?></option>
+					<?php foreach ( $courses as $course ) : ?>
+						<option value="<?php echo esc_attr( $course->ID ); ?>"><?php echo esc_html( get_the_title( $course ) ); ?></option>
+					<?php endforeach; ?>
+				</select>
+				<p class="description"><?php esc_html_e( 'Usa una comunidad por curso. Lessons y topics resolverán este curso padre.', 'mha-forum' ); ?></p>
+			</div>
+			<div class="form-field">
+				<label for="mha_community_ld_visibility_mode"><?php esc_html_e( 'Visibilidad LearnDash', 'mha-forum' ); ?></label>
+				<select name="mha_community_meta[ld_visibility_mode]" id="mha_community_ld_visibility_mode">
+					<option value="enrolled"><?php esc_html_e( 'Solo inscritos', 'mha-forum' ); ?></option>
+					<option value="open"><?php esc_html_e( 'Abierta', 'mha-forum' ); ?></option>
+				</select>
+			</div>
+		<?php endif; ?>
 		<?php
 	}
 
@@ -327,8 +347,9 @@ class Post_Types {
 	 * @return void
 	 */
 	public function edit_community_fields( $term ) {
-		$meta = get_term_meta( $term->term_id, 'mha_community_meta', true );
-		$meta = is_array( $meta ) ? $meta : array();
+		$meta    = get_term_meta( $term->term_id, 'mha_community_meta', true );
+		$meta    = is_array( $meta ) ? $meta : array();
+		$courses = LearnDash_Context_Service::get_available_courses();
 		?>
 		<tr class="form-field">
 			<th scope="row"><label for="mha_community_icon"><?php esc_html_e( 'Icono / imagen URL', 'mha-forum' ); ?></label></th>
@@ -342,6 +363,28 @@ class Post_Types {
 			<th scope="row"><label for="mha_community_rules"><?php esc_html_e( 'Reglas básicas', 'mha-forum' ); ?></label></th>
 			<td><textarea name="mha_community_meta[rules]" id="mha_community_rules" rows="5" class="large-text"><?php echo esc_textarea( $meta['rules'] ?? '' ); ?></textarea></td>
 		</tr>
+		<?php if ( LearnDash_Integration::is_active() ) : ?>
+			<tr class="form-field">
+				<th scope="row"><label for="mha_community_ld_course"><?php esc_html_e( 'Curso LearnDash', 'mha-forum' ); ?></label></th>
+				<td>
+					<select name="mha_community_meta[ld_course_id]" id="mha_community_ld_course" class="regular-text">
+						<option value=""><?php esc_html_e( 'Sin vincular', 'mha-forum' ); ?></option>
+						<?php foreach ( $courses as $course ) : ?>
+							<option value="<?php echo esc_attr( $course->ID ); ?>" <?php selected( absint( $meta['ld_course_id'] ?? 0 ), (int) $course->ID ); ?>><?php echo esc_html( get_the_title( $course ) ); ?></option>
+						<?php endforeach; ?>
+					</select>
+				</td>
+			</tr>
+			<tr class="form-field">
+				<th scope="row"><label for="mha_community_ld_visibility_mode"><?php esc_html_e( 'Visibilidad LearnDash', 'mha-forum' ); ?></label></th>
+				<td>
+					<select name="mha_community_meta[ld_visibility_mode]" id="mha_community_ld_visibility_mode" class="regular-text">
+						<option value="enrolled" <?php selected( $meta['ld_visibility_mode'] ?? 'enrolled', 'enrolled' ); ?>><?php esc_html_e( 'Solo inscritos', 'mha-forum' ); ?></option>
+						<option value="open" <?php selected( $meta['ld_visibility_mode'] ?? 'enrolled', 'open' ); ?>><?php esc_html_e( 'Abierta', 'mha-forum' ); ?></option>
+					</select>
+				</td>
+			</tr>
+		<?php endif; ?>
 		<?php
 	}
 
@@ -361,15 +404,27 @@ class Post_Types {
 			return;
 		}
 
-		$meta = wp_unslash( $_POST['mha_community_meta'] );
+		$meta          = wp_unslash( $_POST['mha_community_meta'] );
+		$existing_meta = get_term_meta( $term_id, 'mha_community_meta', true );
+		$existing_meta = is_array( $existing_meta ) ? $existing_meta : array();
+		$updated_meta  = array(
+			'icon'   => esc_url_raw( $meta['icon'] ?? '' ),
+			'banner' => esc_url_raw( $meta['banner'] ?? '' ),
+			'rules'  => sanitize_textarea_field( $meta['rules'] ?? '' ),
+		);
+
+		if ( array_key_exists( 'ld_course_id', $meta ) || array_key_exists( 'ld_visibility_mode', $meta ) ) {
+			$ld_course_id                  = absint( $meta['ld_course_id'] ?? 0 );
+			$updated_meta['ld_context_type']    = $ld_course_id > 0 ? 'course' : '';
+			$updated_meta['ld_context_id']      = $ld_course_id;
+			$updated_meta['ld_course_id']       = $ld_course_id;
+			$updated_meta['ld_visibility_mode'] = 'open' === ( $meta['ld_visibility_mode'] ?? 'enrolled' ) ? 'open' : 'enrolled';
+		}
+
 		update_term_meta(
 			$term_id,
 			'mha_community_meta',
-			array(
-				'icon'   => esc_url_raw( $meta['icon'] ?? '' ),
-				'banner' => esc_url_raw( $meta['banner'] ?? '' ),
-				'rules'  => sanitize_textarea_field( $meta['rules'] ?? '' ),
-			)
+			array_merge( $existing_meta, $updated_meta )
 		);
 	}
 }

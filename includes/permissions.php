@@ -18,7 +18,7 @@ class Permissions {
 	/**
 	 * Current permission schema version.
 	 */
-	const VERSION = '1';
+	const VERSION = '2';
 
 	/**
 	 * Moderator role slug.
@@ -83,7 +83,7 @@ class Permissions {
 	 * @return void
 	 */
 	public function hooks() {
-		add_action( 'plugins_loaded', array( __CLASS__, 'maybe_upgrade_roles' ) );
+		// Upgrades are now orchestrated by Plugin_Upgrades.
 	}
 
 	/**
@@ -103,6 +103,7 @@ class Permissions {
 	public static function register_roles_and_caps() {
 		self::register_roles();
 		self::assign_caps_to_roles();
+		self::assign_caps_to_member_roles();
 		self::assign_caps_to_site_admin_roles();
 		update_option( self::OPTION_VERSION, self::VERSION );
 	}
@@ -185,6 +186,29 @@ class Permissions {
 	}
 
 	/**
+	 * Assign baseline forum participation caps to default member roles.
+	 *
+	 * @return void
+	 */
+	protected static function assign_caps_to_member_roles() {
+		$roles = apply_filters(
+			'mha_forum_member_roles',
+			array( 'subscriber', 'contributor', 'author', 'editor' )
+		);
+
+		foreach ( $roles as $role_name ) {
+			$role = get_role( $role_name );
+			if ( ! $role ) {
+				continue;
+			}
+
+			foreach ( self::get_member_caps() as $cap ) {
+				$role->add_cap( $cap );
+			}
+		}
+	}
+
+	/**
 	 * Get every custom capability.
 	 *
 	 * @return array<int, string>
@@ -199,6 +223,24 @@ class Permissions {
 					self::get_community_caps(),
 					self::get_global_caps(),
 					self::get_discussion_post_type_caps()
+				)
+			)
+		);
+	}
+
+	/**
+	 * Get baseline forum caps for normal authenticated members.
+	 *
+	 * @return array<int, string>
+	 */
+	public static function get_member_caps() {
+		return array_values(
+			array_unique(
+				array_merge(
+					array( 'read' ),
+					self::get_participation_caps(),
+					self::get_own_content_caps(),
+					array( 'read_mha_discussion' )
 				)
 			)
 		);

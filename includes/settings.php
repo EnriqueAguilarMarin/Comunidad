@@ -11,6 +11,16 @@ defined( 'ABSPATH' ) || exit;
 
 class Settings {
 	/**
+	 * Settings schema version option.
+	 */
+	const OPTION_SCHEMA_VERSION = 'mha_forum_settings_schema_version';
+
+	/**
+	 * Settings schema version.
+	 */
+	const SCHEMA_VERSION = '1';
+
+	/**
 	 * Default settings.
 	 *
 	 * @var array<string, mixed>
@@ -61,6 +71,20 @@ class Settings {
 	 */
 	public function hooks() {
 		add_action( 'admin_init', array( __CLASS__, 'register_settings' ) );
+	}
+
+	/**
+	 * Upgrade settings schema and backfill defaults.
+	 *
+	 * @return void
+	 */
+	public static function maybe_upgrade() {
+		if ( (string) get_option( self::OPTION_SCHEMA_VERSION, '' ) === self::SCHEMA_VERSION ) {
+			return;
+		}
+
+		update_option( 'mha_forum_settings', self::get_settings() );
+		update_option( self::OPTION_SCHEMA_VERSION, self::SCHEMA_VERSION );
 	}
 
 	/**

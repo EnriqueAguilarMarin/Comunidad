@@ -9,6 +9,9 @@
     "lint": [
       "@php tools/lint.php"
     ],
+    "version-check": [
+      "@php tools/check-version.php"
+    ],
     "test": [
       "bash tools/run-tests.sh"
     ]

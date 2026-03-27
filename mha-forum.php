@@ -3,7 +3,7 @@
  * Plugin Name: MHA Forum
  * Plugin URI: https://example.com/mha-forum
  * Description: Foro moderno tipo Reddit para WordPress con integración nativa con Elementor.
- * Version: 0.1.0
+ * Version: 0.1.1
  * Author: MHA
  * Text Domain: mha-forum
  * Domain Path: /languages
@@ -15,7 +15,17 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'MHA_FORUM_VERSION', '0.1.0' );
+$mha_forum_plugin_data = function_exists( 'get_file_data' )
+	? get_file_data(
+		__FILE__,
+		array(
+			'Version' => 'Version',
+		),
+		'plugin'
+	)
+	: array();
+
+define( 'MHA_FORUM_VERSION', ! empty( $mha_forum_plugin_data['Version'] ) ? (string) $mha_forum_plugin_data['Version'] : '0.1.1' );
 define( 'MHA_FORUM_FILE', __FILE__ );
 define( 'MHA_FORUM_PATH', plugin_dir_path( __FILE__ ) );
 define( 'MHA_FORUM_URL', plugin_dir_url( __FILE__ ) );

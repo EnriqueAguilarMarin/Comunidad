@@ -21,7 +21,7 @@ class Database {
 	 * @return void
 	 */
 	public function hooks() {
-		add_action( 'plugins_loaded', array( __CLASS__, 'maybe_upgrade' ) );
+		// Upgrades are now orchestrated by Plugin_Upgrades.
 	}
 
 	/**

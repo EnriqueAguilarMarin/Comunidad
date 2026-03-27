@@ -262,7 +262,54 @@ class Permission_Service {
 			return false;
 		}
 
+		if ( $community_id > 0 && ! self::can_view_community( $user_id, $community_id ) ) {
+			return false;
+		}
+
 		return in_array( self::get_trust_level( $user_id ), self::get_allowed_trust_levels(), true );
+	}
+
+	/**
+	 * Check whether the user can view a community.
+	 *
+	 * @param int $user_id User ID.
+	 * @param int $community_id Community term ID.
+	 * @return bool
+	 */
+	public static function can_view_community( $user_id, $community_id ) {
+		$term = get_term( $community_id, 'mha_community' );
+		if ( ! $term || is_wp_error( $term ) ) {
+			return false;
+		}
+
+		return LearnDash_Access_Service::user_can_view_community( (int) $user_id, $term );
+	}
+
+	/**
+	 * Check whether the user can view a discussion.
+	 *
+	 * @param int               $user_id User ID.
+	 * @param \WP_Post|int|null $post Discussion post.
+	 * @return bool
+	 */
+	public static function can_view_discussion( $user_id, $post ) {
+		$post = $post instanceof \WP_Post ? $post : get_post( $post );
+		if ( ! $post instanceof \WP_Post || 'mha_discussion' !== $post->post_type ) {
+			return false;
+		}
+
+		$community_ids = wp_get_post_terms( $post->ID, 'mha_community', array( 'fields' => 'ids' ) );
+		if ( empty( $community_ids ) ) {
+			return true;
+		}
+
+		foreach ( $community_ids as $community_id ) {
+			if ( ! self::can_view_community( (int) $user_id, (int) $community_id ) ) {
+				return false;
+			}
+		}
+
+		return true;
 	}
 
 	/**
@@ -367,6 +414,10 @@ class Permission_Service {
 			return false;
 		}
 
+		if ( ! self::can_view_discussion( $user_id, $post ) ) {
+			return false;
+		}
+
 		if ( self::is_globally_banned( $user_id ) || self::is_suspended( $user_id ) || ! user_can( $user_id, Permissions::CAP_COMMENT ) ) {
 			return false;
 		}
@@ -420,6 +471,10 @@ class Permission_Service {
 				return false;
 			}
 
+			if ( ! self::can_view_discussion( $user_id, $post ) ) {
+				return false;
+			}
+
 			if ( Soft_Delete::is_discussion_soft_deleted( $post ) ) {
 				return false;
 			}
@@ -430,6 +485,10 @@ class Permission_Service {
 		if ( 'comment' === $object_type ) {
 			$comment = get_comment( $object_id );
 			if ( ! $comment instanceof \WP_Comment || 'mha_discussion' !== get_post_type( $comment->comment_post_ID ) ) {
+				return false;
+			}
+
+			if ( ! self::can_view_discussion( $user_id, (int) $comment->comment_post_ID ) ) {
 				return false;
 			}
 
@@ -464,6 +523,7 @@ class Permission_Service {
 			$post = get_post( $object_id );
 			return $post instanceof \WP_Post
 				&& 'mha_discussion' === $post->post_type
+				&& self::can_view_discussion( $user_id, $post )
 				&& ! Soft_Delete::is_discussion_soft_deleted( $post )
 				&& (int) $post->post_author !== (int) $user_id;
 		}
@@ -472,6 +532,7 @@ class Permission_Service {
 			$comment = get_comment( $object_id );
 			return $comment instanceof \WP_Comment
 				&& 'mha_discussion' === get_post_type( $comment->comment_post_ID )
+				&& self::can_view_discussion( $user_id, (int) $comment->comment_post_ID )
 				&& ! Soft_Delete::is_comment_soft_deleted( $comment )
 				&& (int) $comment->user_id !== (int) $user_id;
 		}

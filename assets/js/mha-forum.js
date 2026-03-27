@@ -8,6 +8,23 @@
 		return $( '[data-mha-feedback-shell]' );
 	}
 
+	function getFeedScope( $source ) {
+		var $origin = $source && $source.length ? $source : $( document );
+		var $direct = $origin.closest( '[data-mha-feed]' );
+		var $container;
+
+		if ( $direct.length ) {
+			return $direct.first();
+		}
+
+		$container = $origin.closest( '.mha-forum, .mha-forum-course-community, .mha-forum__community-view' );
+		if ( $container.length ) {
+			return $container.find( '[data-mha-feed]' ).first();
+		}
+
+		return $( '[data-mha-feed]' ).first();
+	}
+
 	function showToast( message, type ) {
 		var $stack = $( '[data-mha-toast-stack]' );
 		var $toast;
@@ -124,25 +141,42 @@
 		return false;
 	}
 
-	function getFilterPayload( page ) {
+	function getFilterPayload( page, $scope ) {
+		var $root = $scope && $scope.length ? $scope : $( document );
+		var activeOrder = $root.find( '.mha-forum__tab.is-active' ).data( 'order' );
+		var community = $root.find( '[data-community-filter]' ).val();
+		var search = $root.find( '[data-mha-search] input[name="search"]' ).val();
+
+		if ( ! activeOrder ) {
+			activeOrder = $root.data( 'feed-order' ) || $( '.mha-forum__tab.is-active' ).data( 'order' ) || 'recent';
+		}
+
+		if ( ! community ) {
+			community = $root.data( 'feed-community' ) || $( '[data-community-filter]' ).val() || '';
+		}
+
+		if ( ! search ) {
+			search = $( '[data-mha-search] input[name="search"]' ).val() || '';
+		}
+
 		return {
 			action: 'mha_forum_filter',
 			nonce: MHAForum.nonce,
-			order: $( '.mha-forum__tab.is-active' ).data( 'order' ) || 'recent',
-			community: $( '[data-community-filter]' ).val() || '',
-			search: $( '[data-mha-search] input[name="search"]' ).val() || '',
+			order: activeOrder,
+			community: community,
+			search: search,
 			page: page || 1
 		};
 	}
 
-	function refreshFeed() {
-		var $feed = $( '[data-mha-feed]' );
+	function refreshFeed( $scope ) {
+		var $feed = getFeedScope( $scope );
 
 		if ( ! $feed.length ) {
 			return;
 		}
 
-		$.post( MHAForum.ajaxUrl, getFilterPayload( 1 ) )
+		$.post( MHAForum.ajaxUrl, getFilterPayload( 1, $feed ) )
 			.done( function ( response ) {
 				if ( response.success && response.data.html ) {
 					$feed.html( response.data.html );
@@ -361,13 +395,15 @@
 	$( document ).on( 'click', '.mha-forum__tab', function () {
 		$( '.mha-forum__tab' ).removeClass( 'is-active' );
 		$( this ).addClass( 'is-active' );
-		refreshFeed();
+		refreshFeed( $( this ) );
 	} );
 
-	$( document ).on( 'change', '[data-community-filter]', refreshFeed );
+	$( document ).on( 'change', '[data-community-filter]', function () {
+		refreshFeed( $( this ) );
+	} );
 	$( document ).on( 'submit', '[data-mha-search]', function ( event ) {
 		event.preventDefault();
-		refreshFeed();
+		refreshFeed( $( this ) );
 	} );
 
 	$( document ).on( 'click', '.mha-forum__reply-toggle', function () {
@@ -520,13 +556,13 @@
 	$( document ).on( 'click', '[data-mha-load-more]', function () {
 		var $button = $( this );
 		var nextPage = parseInt( $button.data( 'next-page' ), 10 ) || 2;
-		var $homeFeed = $( '[data-mha-feed]' );
-		var $feed = $homeFeed.find( '.mha-forum__feed' );
+		var $feedRoot = $button.closest( '[data-mha-feed], [data-mha-feed-instance]' );
+		var $feed = $feedRoot.find( '.mha-forum__discussion-stream' ).first();
 
-		$.post( MHAForum.ajaxUrl, getFilterPayload( nextPage ) )
+		$.post( MHAForum.ajaxUrl, getFilterPayload( nextPage, $feedRoot ) )
 			.done( function ( response ) {
 				var $html;
-				var $newCards;
+				var $newStream;
 				var $newMore;
 
 				if ( ! response.success || ! response.data.html ) {
@@ -535,9 +571,15 @@
 				}
 
 				$html = $( '<div />' ).html( response.data.html );
-				$newCards = $html.find( '.mha-forum__card' );
+				$newStream = $html.find( '.mha-forum__discussion-stream' ).first();
 				$newMore = $html.find( '[data-mha-load-more]' );
-				$feed.append( $newCards );
+
+				if ( ! $feed.length || ! $newStream.length ) {
+					showToast( MHAForum.strings.feedError, 'error' );
+					return;
+				}
+
+				$feed.append( $newStream.children() );
 
 				if ( $newMore.length ) {
 					$button.data( 'next-page', $newMore.data( 'next-page' ) );

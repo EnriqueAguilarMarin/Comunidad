@@ -1,16 +1,23 @@
 <?php defined( 'ABSPATH' ) || exit; ?>
 <?php
 $view_args        = isset( $args ) && is_array( $args ) ? $args : array();
-$selected_term_id = 0;
+$selected_term_id = isset( $selected_term_id ) ? (int) $selected_term_id : 0;
 $tag_terms        = array();
+$community_locked = ! empty( $community_locked );
+$embedded         = ! empty( $view_args['embedded'] );
+$community_options = isset( $community_options ) && is_array( $community_options ) ? $community_options : get_terms( array( 'taxonomy' => 'mha_community', 'hide_empty' => false ) );
 ?>
-<section class="<?php echo esc_attr( \MHAForum\Includes\Frontend::get_page_wrapper_classes( 'create' ) ); ?>">
-	<div class="<?php echo esc_attr( \MHAForum\Includes\Frontend::get_page_inner_classes() ); ?>">
-		<section class="<?php echo esc_attr( \MHAForum\Includes\Frontend::get_shell_classes( 'mha-forum__create' ) ); ?>">
+<?php if ( $embedded ) : ?>
+	<section class="<?php echo esc_attr( \MHAForum\Includes\Frontend::get_shell_classes( 'mha-forum__create mha-forum__create--embedded' ) . ' mha-forum__surface-shell' ); ?>">
+<?php else : ?>
+	<section class="<?php echo esc_attr( \MHAForum\Includes\Frontend::get_page_wrapper_classes( 'create' ) ); ?>">
+		<div class="<?php echo esc_attr( \MHAForum\Includes\Frontend::get_page_inner_classes() ); ?>">
+			<section class="<?php echo esc_attr( \MHAForum\Includes\Frontend::get_shell_classes( 'mha-forum__create' ) ); ?>">
+<?php endif; ?>
 	<div class="mha-forum__composer-intro">
-		<p class="mha-forum__eyebrow"><?php esc_html_e( 'Publicar', 'mha-forum' ); ?></p>
+		<p class="mha-forum__eyebrow"><?php echo esc_html( $view_args['eyebrow'] ?? __( 'Publicar', 'mha-forum' ) ); ?></p>
 		<h2><?php echo esc_html( $view_args['title'] ?? __( 'Crear discusión', 'mha-forum' ) ); ?></h2>
-		<p><?php esc_html_e( 'Empieza con un título claro, añade contexto y publica en la comunidad correcta. Menos fricción, más conversación útil.', 'mha-forum' ); ?></p>
+		<p><?php echo esc_html( $view_args['description'] ?? __( 'Empieza con un título claro, añade contexto y publica en la comunidad correcta. Menos fricción, más conversación útil.', 'mha-forum' ) ); ?></p>
 	</div>
 	<?php
 	$notice = isset( $_GET['mha_notice'] ) ? sanitize_key( wp_unslash( $_GET['mha_notice'] ) ) : '';
@@ -47,12 +54,21 @@ $tag_terms        = array();
 				<aside class="mha-forum__composer-side">
 					<p class="mha-forum__field-group">
 						<label for="mha_community"><?php esc_html_e( 'Comunidad', 'mha-forum' ); ?></label>
-						<select id="mha_community" name="mha_community">
-							<option value=""><?php esc_html_e( 'Selecciona una comunidad', 'mha-forum' ); ?></option>
-							<?php foreach ( get_terms( array( 'taxonomy' => 'mha_community', 'hide_empty' => false ) ) as $community ) : ?>
-								<option value="<?php echo esc_attr( $community->term_id ); ?>" <?php selected( $selected_term_id, (int) $community->term_id ); ?>><?php echo esc_html( $community->name ); ?></option>
-							<?php endforeach; ?>
-						</select>
+						<?php if ( $community_locked && $selected_term_id > 0 ) : ?>
+							<?php $selected_term = get_term( $selected_term_id, 'mha_community' ); ?>
+							<input type="hidden" id="mha_community" name="mha_community" value="<?php echo esc_attr( $selected_term_id ); ?>">
+							<input type="text" value="<?php echo esc_attr( $selected_term instanceof \WP_Term ? $selected_term->name : '' ); ?>" readonly>
+						<?php else : ?>
+							<select id="mha_community" name="mha_community">
+								<option value=""><?php esc_html_e( 'Selecciona una comunidad', 'mha-forum' ); ?></option>
+								<?php foreach ( $community_options as $community ) : ?>
+									<?php if ( ! $community instanceof \WP_Term ) : ?>
+										<?php continue; ?>
+									<?php endif; ?>
+									<option value="<?php echo esc_attr( $community->term_id ); ?>" <?php selected( $selected_term_id, (int) $community->term_id ); ?>><?php echo esc_html( $community->name ); ?></option>
+								<?php endforeach; ?>
+							</select>
+						<?php endif; ?>
 					</p>
 					<p class="mha-forum__field-group">
 						<label for="mha_tags"><?php esc_html_e( 'Etiquetas', 'mha-forum' ); ?></label>
@@ -81,6 +97,10 @@ $tag_terms        = array();
 			<a href="<?php echo esc_url( \MHAForum\Includes\Settings::get_setting( 'login_url', wp_login_url( get_permalink() ) ) ); ?>"><?php esc_html_e( 'Iniciar sesión', 'mha-forum' ); ?></a>
 		</div>
 	<?php endif; ?>
-		</section>
-	</div>
+<?php if ( $embedded ) : ?>
 </section>
+<?php else : ?>
+			</section>
+		</div>
+	</section>
+<?php endif; ?>
